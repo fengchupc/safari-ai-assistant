@@ -7,6 +7,54 @@
   let currentUrl = location.href;
   let panelHost = null;
   let lastSelection = "";
+  let layoutSnapshot = null;
+
+  function inlineProperty(element, property) {
+    return {
+      value: element.style.getPropertyValue(property),
+      priority: element.style.getPropertyPriority(property)
+    };
+  }
+
+  function restoreInlineProperty(element, property, snapshot) {
+    if (snapshot.value) {
+      element.style.setProperty(property, snapshot.value, snapshot.priority);
+    } else {
+      element.style.removeProperty(property);
+    }
+  }
+
+  function panelWidth() {
+    return Math.min(420, Math.max(320, Math.floor(innerWidth * 0.36)));
+  }
+
+  function applySplitLayout() {
+    if (!document.body || !panelHost) return;
+    if (!layoutSnapshot) {
+      layoutSnapshot = {
+        htmlWidth: inlineProperty(document.documentElement, "width"),
+        htmlMaxWidth: inlineProperty(document.documentElement, "max-width"),
+        bodyWidth: inlineProperty(document.body, "width"),
+        bodyMaxWidth: inlineProperty(document.body, "max-width")
+      };
+    }
+
+    const width = panelWidth();
+    panelHost.style.width = `${width}px`;
+    document.documentElement.style.setProperty("width", `calc(100% - ${width}px)`, "important");
+    document.documentElement.style.setProperty("max-width", `calc(100% - ${width}px)`, "important");
+    document.body.style.setProperty("width", "auto", "important");
+    document.body.style.setProperty("max-width", "100%", "important");
+  }
+
+  function restorePageLayout() {
+    if (!layoutSnapshot || !document.body) return;
+    restoreInlineProperty(document.documentElement, "width", layoutSnapshot.htmlWidth);
+    restoreInlineProperty(document.documentElement, "max-width", layoutSnapshot.htmlMaxWidth);
+    restoreInlineProperty(document.body, "width", layoutSnapshot.bodyWidth);
+    restoreInlineProperty(document.body, "max-width", layoutSnapshot.bodyMaxWidth);
+    layoutSnapshot = null;
+  }
 
   function captureSelection() {
     const selected = globalThis.SafariAIExtractor.extractSelection();
@@ -36,6 +84,9 @@
   }
   addEventListener("popstate", refreshNavigation);
   addEventListener("hashchange", refreshNavigation);
+  addEventListener("resize", () => {
+    if (panelHost?.isConnected) applySplitLayout();
+  }, { passive: true });
   new MutationObserver(() => sendToPanel({ type: "PAGE_STATE", payload: pageState() }))
     .observe(document.querySelector("title") || document.documentElement, {
       subtree: true,
@@ -63,7 +114,7 @@
     panelHost = document.createElement("div");
     panelHost.id = "safari-ai-assistant-host";
     panelHost.style.cssText = [
-      "position:fixed", "top:0", "right:0", "width:min(420px,100vw)",
+      "position:fixed", "top:0", "right:0", "width:420px",
       "height:100vh", "z-index:2147483647", "border:0", "background:transparent",
       "box-shadow:-12px 0 32px rgba(15,23,42,.16)"
     ].join(";");
@@ -74,12 +125,14 @@
     iframe.style.cssText = "width:100%;height:100%;border:0;display:block;background:#f7f6f2";
     panelHost.append(iframe);
     document.documentElement.append(panelHost);
+    applySplitLayout();
   }
 
   function togglePanel() {
     if (panelHost?.isConnected) {
       panelHost.remove();
       panelHost = null;
+      restorePageLayout();
       return;
     }
     createPanel();
@@ -107,6 +160,7 @@
     if (event.data.type === "CLOSE_PANEL") {
       panelHost?.remove();
       panelHost = null;
+      restorePageLayout();
     }
   });
 

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Safari AI 浏览助手",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "在当前网页右侧打开原创 AI 助手面板。开发版本使用可重复的模拟模型。",
   "permissions": ["activeTab", "scripting", "storage"],
   "host_permissions": ["http://*/*", "https://*/*"],

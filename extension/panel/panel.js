@@ -3,7 +3,7 @@ import { acceptGenerationEvent, beginGeneration, cancelGeneration, createGenerat
 
 const api = globalThis.browser ?? globalThis.chrome;
 const elements = Object.fromEntries([
-  "new-chat", "close-panel", "page-title", "page-url", "summarize", "translate",
+  "login-chatgpt", "login-dialog", "close-login", "new-chat", "close-panel", "page-title", "page-url", "summarize", "translate",
   "messages", "empty-state", "notice", "context-mode", "context-status", "prompt",
   "stop", "send"
 ].map((id) => [id, document.getElementById(id)]));
@@ -256,6 +256,8 @@ elements.translate.addEventListener("click", () => sendMessage({
 }));
 elements["new-chat"].addEventListener("click", resetConversation);
 elements["close-panel"].addEventListener("click", () => postToContent({ type: "CLOSE_PANEL" }));
+elements["login-chatgpt"].addEventListener("click", () => elements["login-dialog"].showModal());
+elements["close-login"].addEventListener("click", () => elements["login-dialog"].close());
 elements["context-mode"].addEventListener("change", () => {
   resetConversation();
   elements["context-status"].textContent = elements["context-mode"].value === ContextType.NONE

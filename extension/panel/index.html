@@ -14,6 +14,7 @@
           <h1>浏览助手</h1>
         </div>
         <div class="top-actions">
+          <button id="login-chatgpt" class="login-button" title="ChatGPT 登录状态">登录 ChatGPT</button>
           <button id="new-chat" class="icon-button" title="新建对话" aria-label="新建对话">＋</button>
           <button id="close-panel" class="icon-button" title="关闭侧栏" aria-label="关闭侧栏">×</button>
         </div>
@@ -56,6 +57,12 @@
         </div>
       </section>
     </main>
+    <dialog id="login-dialog" aria-labelledby="login-title">
+      <h2 id="login-title">ChatGPT 登录接入暂不可用</h2>
+      <p>当前开发版本没有获得 Sign in with ChatGPT 应用授权，因此只能使用模拟模式。它不会读取 ChatGPT Cookie，也不会要求 API Key。</p>
+      <p>获得 OpenAI 应用资格、登录客户端配置和套餐调用授权后，才能接入正式登录与真实模型。</p>
+      <button id="close-login" class="send-button">知道了</button>
+    </dialog>
     <script type="module" src="panel.js"></script>
   </body>
 </html>

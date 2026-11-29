@@ -8,6 +8,8 @@
 
 - Safari 按已授权的网站加载轻量内容脚本，以可靠接收工具栏点击。用户仍可在 Safari 中按网站控制访问权限，正文只在总结、翻译或网页追问时读取。`activeTab` 动态注入保留为回退路径。
 - 面板显示页面标题和 URL，支持关闭、新建对话、键盘发送和三种上下文模式。
+- 面板提供 ChatGPT 登录入口并准确显示平台授权状态。当前没有 Sign in with ChatGPT 应用资格时会说明原因，避免把模拟响应误认为真实模型。
+- 侧栏打开时压缩网页布局宽度，关闭后恢复原有内联布局，避免覆盖主要网页内容。
 - 普通聊天不构造或发送标题、URL、正文。切换上下文会新建独立对话。
 - 总结操作才读取正文。提取器优先 `article`、`main`、`[role=main]`，排除导航、页脚、表单、脚本和常见辅助区域。
 - 选区在内容脚本加载后持续跟踪。翻译请求只包含选中文字，不包含页面标题或 URL。
@@ -135,6 +137,6 @@ CI 产物使用临时 ad-hoc identity 签名，以满足 Xcode 对宿主 App 和
 ## 交付文件
 
 - `extension/`：可交给 Xcode Safari Web Extension Converter 的扩展资源。
-- `dist/safari-ai-assistant-extension-0.1.1.zip`：同一扩展资源的开发交付包，不包含 macOS 签名容器。
+- `dist/safari-ai-assistant-extension-0.1.2.zip`：同一扩展资源的开发交付包，不包含 macOS 签名容器。
 - `fixtures/`：正文、选区、代码、长帖和评论测试页面。
 - `test/`：正文提取、请求隐私、生成状态、失败重试和会话隔离测试。
