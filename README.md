@@ -2,7 +2,7 @@
 
 这是一个面向 macOS Safari 的 Manifest V3 Web Extension 原型。点击工具栏按钮后，扩展在当前网页右侧注入独立 iframe 面板。开发版本使用可重复的模拟模型，验证普通聊天、网页总结、选区翻译、上下文隔离、流式输出、取消、失败重试和复制回答。
 
-当前源码位于原 AWS 迁移仓库的 `safari-ai-assistant/` 子目录。旧项目文件仍保留，未被覆盖或删除。
+当前源码位于独立仓库 `fengchupc/safari-ai-assistant`。
 
 ## 当前实现
 
@@ -53,6 +53,21 @@ npm run serve:fixtures
 
 长期安装还需要 Apple Developer Program、Developer ID／App Store 签名、公证和发行配置。临时加载不能证明退出 Safari 或重启 macOS 后仍长期可用。
 
+## GitHub Actions macOS 构建
+
+仓库包含 `Build macOS Safari App` 工作流。推送影响扩展或构建脚本的 `main` 提交时会自动运行，也可以在 GitHub 的 Actions 页面手动执行。
+
+工作流会：
+
+1. 在 `macos-latest` runner 安装 Node.js 24 并运行全部自动测试。
+2. 使用 Safari Web Extension Converter 创建临时 Xcode 容器项目。
+3. 用当前 Xcode 为 Apple Silicon `arm64` 编译 Release App。
+4. 上传 `safari-ai-assistant-macos-arm64-unsigned` artifact，内含 `Safari-AI-Assistant-macOS-arm64-unsigned.zip`。
+
+下载地址：打开 [Build macOS Safari App](https://github.com/fengchupc/safari-ai-assistant/actions/workflows/build-macos.yml)，选择成功的运行，在页面底部下载 artifact。
+
+CI 产物没有签名。它用于确认 Xcode 转换和编译是否成功。Safari 实机启用、长期安装和对外分发仍需要 Apple Developer 签名、公证及对应 entitlements。仓库没有保存证书、私钥或签名密码。
+
 ## 模拟模式验收
 
 - A1：选择“无网页上下文”连续发送消息。自动测试确认请求不含标题、URL 或正文。
@@ -68,9 +83,9 @@ npm run serve:fixtures
 | Sign in with ChatGPT 与真实模型 | 提供方边界已保留，未接入登录。UI 明确显示“模拟模式” | OpenAI 应用资格、登录客户端配置、ChatGPT 套餐调用授权和 Business 工作区许可 |
 | 官方 ChatGPT 历史与原线程续聊 | 未实现。公开登录和套餐调用权限不能证明可访问既有会话 | OpenAI 明确提供官方对话列表、消息读取和原线程写入接口后单独验证 |
 | ChatGPT 调用 Safari | 未实现 | OpenAI 官方支持 Safari 或提供受支持的自建扩展注册方式后，分别验证网页版与桌面端 |
-| 长期安装 | 未验证 | macOS 26+ 实机、Xcode、签名资产和公证条件 |
+| 长期安装 | CI 构建已配置，实机未验证 | macOS 26+ 实机、签名资产和公证条件 |
 
-当前云环境的出口策略拒绝 `developers.openai.com` 和 `developer.apple.com`，返回代理层 403。因此本次无法在线复核参考文档在 2026-11-23 的最新内容，下面只记录代码现状、任务书给出的平台约束和可执行的后续验收，不把未访问的文档描述为已核验。
+当前云环境的出口策略拒绝 `developers.openai.com` 和 `developer.apple.com`，返回代理层 403。因此本次无法在线复核参考文档在 2026-11-29 的最新内容，下面只记录代码现状、任务书给出的平台约束和可执行的后续验收，不把未访问的文档描述为已核验。
 
 ### 1. OpenAI 登录与真实聊天
 
@@ -98,9 +113,9 @@ npm run serve:fixtures
 
 ### 4. 长期安装
 
-状态：未构建、未签名、未公证。交付的是可转换的 Web Extension 源码和开发压缩包。
+状态：GitHub Actions macOS 构建已配置。生成的 CI 产物未签名、未公证。
 
-证据：本环境没有 `xcodebuild`、`swift`、Safari、Apple Developer 身份或签名资产。自动检查仅验证 Manifest、模块语法和业务逻辑。
+证据：本地 Linux 环境没有 `xcodebuild`、`swift`、Safari、Apple Developer 身份或签名资产。工作流会在 GitHub 的 macOS runner 执行 Xcode 转换、测试和未签名构建，并保留构建日志与 artifact。
 
 复现：按“Safari 临时加载”生成容器项目并在 macOS 26+ 实机运行。配置正式 Bundle ID 和签名后完成公证或 App Store 流程，退出 Safari 后重新打开验证一次，再重启 macOS 验证一次。记录扩展启用状态、站点权限和侧栏是否可正常打开。
 

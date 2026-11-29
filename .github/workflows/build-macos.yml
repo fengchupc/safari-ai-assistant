@@ -1,0 +1,56 @@
+name: Build macOS Safari App
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/build-macos.yml"
+      - "extension/**"
+      - "package.json"
+      - "package-lock.json"
+      - "scripts/build-macos.sh"
+      - "scripts/validate-extension.mjs"
+      - "test/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build unsigned arm64 app
+    runs-on: macos-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install test dependencies
+        run: npm ci
+
+      - name: Run automated checks
+        run: npm run check
+
+      - name: Show Xcode toolchain
+        run: |
+          xcodebuild -version
+          xcrun --find safari-web-extension-converter
+
+      - name: Convert extension and build app
+        run: ./scripts/build-macos.sh
+
+      - name: Upload unsigned app
+        uses: actions/upload-artifact@v4
+        with:
+          name: safari-ai-assistant-macos-arm64-unsigned
+          path: artifacts/Safari-AI-Assistant-macOS-arm64-unsigned.zip
+          if-no-files-found: error
+          retention-days: 14
