@@ -55,5 +55,7 @@ dialog { width: min(340px, calc(100vw - 32px)); padding: 20px; border: 1px solid
 dialog::backdrop { background: rgba(25,34,30,.38); }
 dialog h2 { margin: 0 0 10px; font-family: ui-serif, Georgia, "Songti SC", serif; font-size: 19px; }
 dialog p { margin: 8px 0; color: #52625b; font-size: 13px; line-height: 1.55; }
-dialog .send-button { display: block; margin: 16px 0 0 auto; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.dialog-actions .send-button, .dialog-actions .secondary-button { margin: 0; }
+.login-detail { padding-top: 8px; border-top: 1px solid #e4ded2; }
 @media (prefers-reduced-motion: no-preference) { .message { animation: appear .18s ease-out; } @keyframes appear { from { opacity: 0; transform: translateY(4px); } } }

@@ -94,6 +94,13 @@ async function runGeneration(message) {
 }
 
 api.runtime.onMessage.addListener((message) => {
+  if (["AUTH_STATUS", "AUTH_LOGIN", "AUTH_LOGOUT"].includes(message?.type)) {
+    if (!api.runtime.sendNativeMessage) {
+      return Promise.resolve({ ok: false, error: "native_messaging_unavailable" });
+    }
+    return api.runtime.sendNativeMessage("com.fengchupc.Safari-AI-Assistant", message)
+      .catch(() => ({ ok: false, error: "native_host_unavailable" }));
+  }
   if (message?.type === "GENERATE") {
     void runGeneration(message);
     return Promise.resolve({ accepted: true });

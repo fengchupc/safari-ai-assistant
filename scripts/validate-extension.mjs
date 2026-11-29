@@ -16,6 +16,7 @@ await Promise.all(requiredFiles.map((file) => access(path.join(extensionRoot, fi
 
 if (manifest.manifest_version !== 3) throw new Error("manifest_version 必须为 3");
 if (!manifest.permissions.includes("activeTab")) throw new Error("缺少 activeTab 权限");
+if (!manifest.permissions.includes("nativeMessaging")) throw new Error("缺少 nativeMessaging 权限");
 const expectedHosts = ["http://*/*", "https://*/*"];
 if (JSON.stringify(manifest.host_permissions) !== JSON.stringify(expectedHosts)) {
   throw new Error("站点权限必须限制为普通 HTTP 和 HTTPS 页面");

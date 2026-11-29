@@ -8,7 +8,7 @@
 
 - Safari 按已授权的网站加载轻量内容脚本，以可靠接收工具栏点击。用户仍可在 Safari 中按网站控制访问权限，正文只在总结、翻译或网页追问时读取。`activeTab` 动态注入保留为回退路径。
 - 面板显示页面标题和 URL，支持关闭、新建对话、键盘发送和三种上下文模式。
-- 面板提供 ChatGPT 登录入口并准确显示平台授权状态。当前没有 Sign in with ChatGPT 应用资格时会说明原因，避免把模拟响应误认为真实模型。
+- 面板提供可运行的原生 ChatGPT OAuth 登录入口：Authorization Code + PKCE 在 macOS 系统认证窗口中完成，令牌只存入 Keychain；未配置客户端时会显示缺失状态。
 - 侧栏打开时压缩网页布局宽度，关闭后恢复原有内联布局，避免覆盖主要网页内容。
 - 普通聊天不构造或发送标题、URL、正文。切换上下文会新建独立对话。
 - 总结操作才读取正文。提取器优先 `article`、`main`、`[role=main]`，排除导航、页脚、表单、脚本和常见辅助区域。
@@ -67,6 +67,23 @@ npm run serve:fixtures
 4. 对宿主 App 和 Safari Extension 使用同一 ad-hoc identity 签名并验证内嵌扩展。
 5. 上传 `safari-ai-assistant-macos-arm64-adhoc-signed` artifact，内含 `Safari-AI-Assistant-macOS-arm64-adhoc-signed.zip`。
 
+### 配置 Sign in with ChatGPT 构建
+
+先在 OpenAI 获得应用资格并登记回调地址。然后打开 GitHub 仓库 **Settings → Secrets and variables → Actions → Variables**，设置以下 Repository variables（这些不是用户令牌，也不应填写 client secret）：
+
+| 变量 | 内容 |
+| --- | --- |
+| `OPENAI_SIWC_CLIENT_ID` | OpenAI 分配的公开 OAuth Client ID |
+| `OPENAI_SIWC_AUTHORIZE_URL` | 官方授权端点完整 URL |
+| `OPENAI_SIWC_TOKEN_URL` | 官方令牌端点完整 URL |
+| `OPENAI_SIWC_REDIRECT_URI` | 在 OpenAI 登记的完整回调 URI |
+| `OPENAI_SIWC_CALLBACK_SCHEME` | 回调 URI 的 scheme，例如 `com.example.app` |
+| `OPENAI_SIWC_SCOPES` | OpenAI 为该应用批准的 scopes，以空格分隔 |
+
+保存后在 Actions 手动运行一次 **Build macOS Safari App**。构建脚本把这些公开配置写入扩展 `Info.plist`，并注册回调 scheme；不会把 client secret 或用户令牌写进产物。若 OpenAI 为该客户端要求 confidential-client secret，不能将其放入扩展，必须增加受控后端完成换码。
+
+登录链路由 `native/SafariWebExtensionHandler.swift` 实现。面板通过 Safari native messaging 请求登录、查询状态和退出；访问令牌、刷新令牌与 ID token 只由原生扩展进程访问并存入 macOS Keychain。当前实现不会把这些令牌交给网页 DOM、JavaScript storage 或日志。
+
 下载地址：打开 [Build macOS Safari App](https://github.com/fengchupc/safari-ai-assistant/actions/workflows/build-macos.yml)，选择成功的运行，在页面底部下载 artifact。
 
 CI 产物使用临时 ad-hoc identity 签名，以满足 Xcode 对宿主 App 和内嵌 `.appex` 的一致性校验。该签名没有开发者身份，适合验证转换和编译。Safari 实机启用、长期安装和对外分发仍需要 Apple Developer 签名、公证及对应 entitlements。仓库没有保存证书、私钥或签名密码。
@@ -83,20 +100,20 @@ CI 产物使用临时 ad-hoc identity 签名，以满足 Xcode 对宿主 App 和
 
 | 项目 | 当前状态 | 继续验收需要 |
 | --- | --- | --- |
-| Sign in with ChatGPT 与真实模型 | 提供方边界已保留，未接入登录。UI 明确显示“模拟模式” | OpenAI 应用资格、登录客户端配置、ChatGPT 套餐调用授权和 Business 工作区许可 |
+| Sign in with ChatGPT 与真实模型 | 原生 OAuth + PKCE、Keychain、登录/退出/状态 UI 已实现；未配置的构建会明确提示。模型仍为模拟提供方 | OpenAI 应用资格与上述客户端变量；真实模型还需要独立的套餐调用授权和 Business 工作区许可 |
 | 官方 ChatGPT 历史与原线程续聊 | 未实现。公开登录和套餐调用权限不能证明可访问既有会话 | OpenAI 明确提供官方对话列表、消息读取和原线程写入接口后单独验证 |
 | ChatGPT 调用 Safari | 未实现 | OpenAI 官方支持 Safari 或提供受支持的自建扩展注册方式后，分别验证网页版与桌面端 |
 | 长期安装 | CI 构建已配置，实机未验证 | macOS 26+ 实机、签名资产和公证条件 |
 
-当前云环境的出口策略拒绝 `developers.openai.com` 和 `developer.apple.com`，返回代理层 403。因此本次无法在线复核参考文档在 2026-11-29 的最新内容，下面只记录代码现状、任务书给出的平台约束和可执行的后续验收，不把未访问的文档描述为已核验。
+当前云环境的出口策略拒绝 `developers.openai.com` 和 OpenAI 帮助中心，返回代理层 403。因此本次无法在线复核参考文档在 2026-11-30 的最新端点与 scope；这些值必须来自获批应用的官方配置，源码不会猜测或硬编码未核验地址。
 
 ### 1. OpenAI 登录与真实聊天
 
-状态：待平台授权。当前只有 `mockProvider`，没有登录按钮、OAuth 客户端、访问令牌或真实模型网络请求。
+状态：登录代码已实现，待平台配置和 macOS 实机验证。当前有登录按钮、原生 OAuth Authorization Code + PKCE、Keychain 存储、状态查询和退出；模型生成仍使用 `mockProvider`，没有把身份登录误写成模型调用授权。
 
-证据：扩展清单申请 `activeTab`、`scripting`、`storage` 以及普通 HTTP/HTTPS 网站权限，源码中没有 API Key 字段、ChatGPT Cookie 读取或私有接口地址。用户可以在 Safari 中按网站控制权限，面板固定显示“模拟模式”。
+证据：`native/SafariWebExtensionHandler.swift` 处理 `AUTH_STATUS`、`AUTH_LOGIN`、`AUTH_LOGOUT`，校验 OAuth state，使用 S256 PKCE 换码，并通过 Security framework 保存令牌。扩展后台只转发状态对象；源码中没有 API Key、client secret、ChatGPT Cookie 读取或私有接口地址。面板即使登录成功也显示“已登录 · 模型模拟”。
 
-复现：获得 Sign in with ChatGPT 应用资格、回调配置、套餐调用授权和 Business 工作区许可后，实现独立正式 provider。用同一 Business 账号完成登录、退出、过期授权和额度错误测试，再分别发送一次无网页聊天与一次网页摘要。开发者工具中确认无网页请求不含页面数据，凭据由原生端 Keychain 保存。
+复现：按“配置 Sign in with ChatGPT 构建”设置获批参数并重新构建。点击“登录 ChatGPT”，完成系统认证窗口后确认按钮变为“已登录”，再退出并确认 Keychain 项被删除。获得套餐调用授权后才实现独立正式 provider，并分别实测无网页聊天与网页摘要。
 
 ### 2. 官方历史与原线程续聊
 
@@ -110,7 +127,7 @@ CI 产物使用临时 ad-hoc identity 签名，以满足 Xcode 对宿主 App 和
 
 状态：未实现。当前原型只处理用户在 Safari 工具栏发起的操作。
 
-证据：没有向官方 ChatGPT 网页注入脚本，没有桌面端集成或外部扩展注册代码，也没有原生消息通道。后台只接受自有面板的生成和停止消息。
+证据：没有向官方 ChatGPT 网页注入脚本，没有桌面端集成或外部扩展注册代码。现有原生消息通道只用于自有扩展的登录状态与 Keychain，不构成官方 ChatGPT 反向调用能力。
 
 复现：OpenAI 明确支持 Safari 或提供受支持的扩展注册机制后，分别测试网页版与桌面端。每条路径都要从官方对话选择 Safari 或点名具体标签页，Safari 仅在当前站点授权范围内执行任务，并把结果写回原官方对话。
 
@@ -128,7 +145,7 @@ CI 产物使用临时 ad-hoc identity 签名，以满足 Xcode 对宿主 App 和
 
 - Safari 工具栏点击、当前站点授权、内部页面拒绝和 iframe 样式隔离。
 - macOS 26+ 上的容器构建、启动及 Safari 退出／重启后的持久安装。
-- Business 账号无 API Key 登录、真实普通聊天和真实网页总结。
+- Business 账号无 API Key 登录（代码已完成、待配置实测）、真实普通聊天和真实网页总结（仍待独立模型授权）。
 - iPhone 创建官方对话后在 Safari 原线程续聊，再回到 iPhone 查看新增消息。
 - 官方 ChatGPT 网页版或桌面端点名 Safari 标签页并回传结果。
 
@@ -137,6 +154,6 @@ CI 产物使用临时 ad-hoc identity 签名，以满足 Xcode 对宿主 App 和
 ## 交付文件
 
 - `extension/`：可交给 Xcode Safari Web Extension Converter 的扩展资源。
-- `dist/safari-ai-assistant-extension-0.1.2.zip`：同一扩展资源的开发交付包，不包含 macOS 签名容器。
+- `native/`：Safari 原生消息处理、OAuth PKCE 和 Keychain 实现。
 - `fixtures/`：正文、选区、代码、长帖和评论测试页面。
 - `test/`：正文提取、请求隐私、生成状态、失败重试和会话隔离测试。

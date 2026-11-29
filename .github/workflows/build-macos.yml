@@ -9,6 +9,7 @@ on:
     paths:
       - ".github/workflows/build-macos.yml"
       - "extension/**"
+      - "native/**"
       - "package.json"
       - "package-lock.json"
       - "scripts/build-macos.sh"
@@ -46,6 +47,13 @@ jobs:
           xcrun --find safari-web-extension-converter
 
       - name: Convert extension and build app
+        env:
+          OPENAI_SIWC_CLIENT_ID: ${{ vars.OPENAI_SIWC_CLIENT_ID }}
+          OPENAI_SIWC_AUTHORIZE_URL: ${{ vars.OPENAI_SIWC_AUTHORIZE_URL }}
+          OPENAI_SIWC_TOKEN_URL: ${{ vars.OPENAI_SIWC_TOKEN_URL }}
+          OPENAI_SIWC_REDIRECT_URI: ${{ vars.OPENAI_SIWC_REDIRECT_URI }}
+          OPENAI_SIWC_CALLBACK_SCHEME: ${{ vars.OPENAI_SIWC_CALLBACK_SCHEME }}
+          OPENAI_SIWC_SCOPES: ${{ vars.OPENAI_SIWC_SCOPES }}
         run: ./scripts/build-macos.sh
 
       - name: Upload ad-hoc signed app

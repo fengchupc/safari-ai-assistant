@@ -10,7 +10,7 @@
     <main class="shell">
       <header class="topbar">
         <div>
-          <div class="eyebrow"><span class="status-dot"></span> 模拟模式</div>
+          <div id="provider-status" class="eyebrow"><span class="status-dot"></span> 模型模拟模式</div>
           <h1>浏览助手</h1>
         </div>
         <div class="top-actions">
@@ -58,10 +58,14 @@
       </section>
     </main>
     <dialog id="login-dialog" aria-labelledby="login-title">
-      <h2 id="login-title">ChatGPT 登录接入暂不可用</h2>
-      <p>当前开发版本没有获得 Sign in with ChatGPT 应用授权，因此只能使用模拟模式。它不会读取 ChatGPT Cookie，也不会要求 API Key。</p>
-      <p>获得 OpenAI 应用资格、登录客户端配置和套餐调用授权后，才能接入正式登录与真实模型。</p>
-      <button id="close-login" class="send-button">知道了</button>
+      <h2 id="login-title">使用 ChatGPT 登录</h2>
+      <p id="login-status">正在检查登录配置…</p>
+      <p class="login-detail">登录由 macOS 系统认证窗口完成，令牌只保存在 Keychain。登录身份并不自动授予模型调用权限，因此聊天仍明确使用模拟提供方。</p>
+      <div class="dialog-actions">
+        <button id="logout-chatgpt" class="secondary-button" hidden>退出登录</button>
+        <button id="start-login" class="send-button">继续登录</button>
+        <button id="close-login" class="secondary-button">关闭</button>
+      </div>
     </dialog>
     <script type="module" src="panel.js"></script>
   </body>

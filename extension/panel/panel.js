@@ -3,7 +3,7 @@ import { acceptGenerationEvent, beginGeneration, cancelGeneration, createGenerat
 
 const api = globalThis.browser ?? globalThis.chrome;
 const elements = Object.fromEntries([
-  "login-chatgpt", "login-dialog", "close-login", "new-chat", "close-panel", "page-title", "page-url", "summarize", "translate",
+  "login-chatgpt", "login-dialog", "close-login", "start-login", "logout-chatgpt", "login-status", "provider-status", "new-chat", "close-panel", "page-title", "page-url", "summarize", "translate",
   "messages", "empty-state", "notice", "context-mode", "context-status", "prompt",
   "stop", "send"
 ].map((id) => [id, document.getElementById(id)]));
@@ -14,6 +14,36 @@ let messages = [];
 let generation = createGenerationState();
 let lastAttempt = null;
 const pendingContext = new Map();
+let authStatus = { configured: false, authenticated: false };
+
+function renderAuthStatus(status = authStatus) {
+  authStatus = status;
+  const configured = status.configured === true;
+  const authenticated = status.authenticated === true;
+  elements["login-chatgpt"].textContent = authenticated ? "已登录" : "登录 ChatGPT";
+  elements["start-login"].hidden = authenticated || !configured;
+  elements["logout-chatgpt"].hidden = !authenticated;
+  elements["provider-status"].innerHTML = `<span class="status-dot"></span>${authenticated ? "已登录 · 模型模拟" : "模型模拟模式"}`;
+  if (!status.ok) {
+    elements["login-status"].textContent = "无法连接 macOS 登录组件。请确认安装的是最新构建，并已启用 Safari 扩展。";
+  } else if (!configured) {
+    elements["login-status"].textContent = "此构建尚未配置 OpenAI 登录客户端。请由开发者设置仓库中的 Sign in with ChatGPT 构建变量后重新构建。";
+  } else if (authenticated) {
+    elements["login-status"].textContent = status.expiresAt
+      ? `ChatGPT 身份已登录，授权有效期至 ${new Date(status.expiresAt).toLocaleString()}。`
+      : "ChatGPT 身份已登录。";
+  } else {
+    elements["login-status"].textContent = "登录配置已就绪。点击继续后将在 macOS 系统认证窗口中登录。";
+  }
+}
+
+async function refreshAuthStatus() {
+  try {
+    renderAuthStatus(await api.runtime.sendMessage({ type: "AUTH_STATUS" }));
+  } catch {
+    renderAuthStatus({ ok: false, configured: false, authenticated: false });
+  }
+}
 
 function postToContent(message) {
   parent.postMessage({ channel: "safari-ai-panel", ...message }, "*");
@@ -256,7 +286,24 @@ elements.translate.addEventListener("click", () => sendMessage({
 }));
 elements["new-chat"].addEventListener("click", resetConversation);
 elements["close-panel"].addEventListener("click", () => postToContent({ type: "CLOSE_PANEL" }));
-elements["login-chatgpt"].addEventListener("click", () => elements["login-dialog"].showModal());
+elements["login-chatgpt"].addEventListener("click", () => {
+  elements["login-dialog"].showModal();
+  void refreshAuthStatus();
+});
+elements["start-login"].addEventListener("click", async () => {
+  elements["start-login"].disabled = true;
+  elements["login-status"].textContent = "等待系统登录窗口…";
+  const status = await api.runtime.sendMessage({ type: "AUTH_LOGIN" });
+  elements["start-login"].disabled = false;
+  if (status?.error === "cancelled") {
+    elements["login-status"].textContent = "登录已取消。";
+    return;
+  }
+  renderAuthStatus(status ?? { ok: false });
+});
+elements["logout-chatgpt"].addEventListener("click", async () => {
+  renderAuthStatus(await api.runtime.sendMessage({ type: "AUTH_LOGOUT" }));
+});
 elements["close-login"].addEventListener("click", () => elements["login-dialog"].close());
 elements["context-mode"].addEventListener("change", () => {
   resetConversation();
@@ -266,4 +313,5 @@ elements["context-mode"].addEventListener("change", () => {
 });
 
 postToContent({ type: "PANEL_READY" });
+void refreshAuthStatus();
 elements.prompt.focus();
