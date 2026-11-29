@@ -66,6 +66,7 @@ npm run serve:fixtures
 3. 用当前 Xcode 为 Apple Silicon `arm64` 编译 Release App。
 4. 对宿主 App 和 Safari Extension 使用同一 ad-hoc identity 签名并验证内嵌扩展。
 5. 上传 `safari-ai-assistant-macos-arm64-adhoc-signed` artifact，内含 `Safari-AI-Assistant-macOS-arm64-adhoc-signed.zip`。
+6. 在 `main` 构建成功后按 `package.json` 版本创建 GitHub Release（例如 `v0.2.0`）并上传同一个 ZIP；同版本重跑会覆盖 Release asset。
 
 ### 配置 Sign in with ChatGPT 构建
 
@@ -84,7 +85,7 @@ npm run serve:fixtures
 
 登录链路由 `native/SafariWebExtensionHandler.swift` 实现。面板通过 Safari native messaging 请求登录、查询状态和退出；访问令牌、刷新令牌与 ID token 只由原生扩展进程访问并存入 macOS Keychain。当前实现不会把这些令牌交给网页 DOM、JavaScript storage 或日志。
 
-下载地址：打开 [Build macOS Safari App](https://github.com/fengchupc/safari-ai-assistant/actions/workflows/build-macos.yml)，选择成功的运行，在页面底部下载 artifact。
+下载地址：优先打开 [GitHub Releases](https://github.com/fengchupc/safari-ai-assistant/releases/latest) 下载 ZIP。也可以打开 [Build macOS Safari App](https://github.com/fengchupc/safari-ai-assistant/actions/workflows/build-macos.yml)，选择成功的运行，在页面底部下载短期保留的 artifact。
 
 CI 产物使用临时 ad-hoc identity 签名，以满足 Xcode 对宿主 App 和内嵌 `.appex` 的一致性校验。该签名没有开发者身份，适合验证转换和编译。Safari 实机启用、长期安装和对外分发仍需要 Apple Developer 签名、公证及对应 entitlements。仓库没有保存证书、私钥或签名密码。
 

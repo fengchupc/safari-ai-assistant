@@ -17,7 +17,7 @@ on:
       - "test/**"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -63,3 +63,21 @@ jobs:
           path: artifacts/Safari-AI-Assistant-macOS-arm64-adhoc-signed.zip
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish build to GitHub Release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          release_version="$(node -p "require('./package.json').version")"
+          release_tag="v${release_version}"
+          release_file="artifacts/Safari-AI-Assistant-macOS-arm64-adhoc-signed.zip"
+          if gh release view "$release_tag" >/dev/null 2>&1; then
+            gh release upload "$release_tag" "$release_file" --clobber
+          else
+            gh release create "$release_tag" "$release_file" \
+              --target "$GITHUB_SHA" \
+              --title "Safari AI Assistant ${release_tag}" \
+              --generate-notes \
+              --latest
+          fi
