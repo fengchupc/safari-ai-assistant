@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Safari AI 浏览助手</title>
+    <link rel="stylesheet" href="panel.css">
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <div>
+          <div class="eyebrow"><span class="status-dot"></span> 模拟模式</div>
+          <h1>浏览助手</h1>
+        </div>
+        <div class="top-actions">
+          <button id="new-chat" class="icon-button" title="新建对话" aria-label="新建对话">＋</button>
+          <button id="close-panel" class="icon-button" title="关闭侧栏" aria-label="关闭侧栏">×</button>
+        </div>
+      </header>
+
+      <section class="source-card" aria-live="polite">
+        <span class="source-label">当前页面</span>
+        <strong id="page-title">正在读取页面信息…</strong>
+        <span id="page-url" class="source-url"></span>
+      </section>
+
+      <section class="quick-actions" aria-label="快捷操作">
+        <button id="summarize" class="quick-button">总结当前页</button>
+        <button id="translate" class="quick-button">翻译选中文字</button>
+      </section>
+
+      <section id="messages" class="messages" aria-live="polite" aria-label="消息列表">
+        <div id="empty-state" class="empty-state">
+          <p>问点什么，或先总结当前页面。</p>
+          <span>普通聊天默认不读取网页。</span>
+        </div>
+      </section>
+
+      <section class="composer">
+        <div id="notice" class="notice" role="status"></div>
+        <div class="context-row">
+          <label for="context-mode">上下文</label>
+          <select id="context-mode">
+            <option value="none">无网页上下文</option>
+            <option value="page">当前网页</option>
+            <option value="selection">选中文字</option>
+          </select>
+          <span id="context-status"></span>
+        </div>
+        <textarea id="prompt" rows="3" placeholder="输入消息…" aria-label="消息内容"></textarea>
+        <div class="send-row">
+          <span class="keyboard-hint">⌘ Enter 发送</span>
+          <button id="stop" class="secondary-button" hidden>停止</button>
+          <button id="send" class="send-button">发送</button>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="panel.js"></script>
+  </body>
+</html>

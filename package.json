@@ -1,0 +1,14 @@
+{
+  "name": "safari-ai-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "check": "node scripts/validate-extension.mjs && node --test",
+    "serve:fixtures": "python3 -m http.server 4173 --directory fixtures"
+  },
+  "devDependencies": {
+    "jsdom": "^27.2.0"
+  }
+}

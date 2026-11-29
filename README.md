@@ -1,0 +1,124 @@
+# Safari AI 浏览助手
+
+这是一个面向 macOS Safari 的 Manifest V3 Web Extension 原型。点击工具栏按钮后，扩展在当前网页右侧注入独立 iframe 面板。开发版本使用可重复的模拟模型，验证普通聊天、网页总结、选区翻译、上下文隔离、流式输出、取消、失败重试和复制回答。
+
+当前源码位于原 AWS 迁移仓库的 `safari-ai-assistant/` 子目录。旧项目文件仍保留，未被覆盖或删除。
+
+## 当前实现
+
+- 工具栏按钮按需注入面板，未申请常驻全站访问权限。`activeTab` 只在用户点击后授予当前页面访问。
+- 面板显示页面标题和 URL，支持关闭、新建对话、键盘发送和三种上下文模式。
+- 普通聊天不构造或发送标题、URL、正文。切换上下文会新建独立对话。
+- 总结操作才读取正文。提取器优先 `article`、`main`、`[role=main]`，排除导航、页脚、表单、脚本和常见辅助区域。
+- 选区在内容脚本加载后持续跟踪。翻译请求只包含选中文字，不包含页面标题或 URL。
+- 模拟提供方实现统一的 `generate(request, { signal, onDelta })` 语义，支持逐片段输出、AbortSignal 取消和固定错误触发。
+- 请求用 `requestId`、`conversationId` 和页面 `sourceId` 隔离。取消后或导航后的迟到片段会被丢弃。
+- 浏览器内部页面、无权限页面或空正文会显示明确错误。无法注入时工具栏显示红色 `!` 标记并更新提示文字。
+
+## 本地测试
+
+依赖 Node.js 24 或兼容版本。
+
+```bash
+cd safari-ai-assistant
+npm install
+npm run check
+```
+
+打开网页样例：
+
+```bash
+npm run serve:fixtures
+```
+
+然后访问 `http://localhost:4173/technical-document.html` 或 `http://localhost:4173/long-post.html`。样例包含导航、正文、页脚、版本号、数字、代码、长帖和已加载评论。
+
+## Safari 临时加载
+
+本仓库所在的 Linux 环境没有 Safari、Xcode 或 Apple 签名工具，以下步骤依据 Apple Safari Web Extension 的开发流程编写，尚未在本机执行：
+
+1. 在 Apple Silicon Mac 上安装当前稳定版 Xcode，并启用 Safari 的开发者功能。
+2. 使用 Xcode 的 Safari Web Extension Converter，将 `extension/` 转成 macOS 容器项目：
+
+   ```bash
+   xcrun safari-web-extension-converter extension \
+     --project-location ./macos \
+     --app-name "Safari AI 浏览助手" \
+     --bundle-identifier com.example.safariaiassistant
+   ```
+
+3. 在 Xcode 中选择本地开发团队和唯一 Bundle Identifier，构建并运行容器 App。
+4. 在 Safari 的扩展设置中启用扩展。打开测试页面，授予当前网站权限后点击工具栏按钮。
+5. 如 Safari 对模块化 service worker 或 `scripting.executeScript` 的行为与 Chromium 不同，以 Safari 实机错误为准修正兼容层。
+
+长期安装还需要 Apple Developer Program、Developer ID／App Store 签名、公证和发行配置。临时加载不能证明退出 Safari 或重启 macOS 后仍长期可用。
+
+## 模拟模式验收
+
+- A1：选择“无网页上下文”连续发送消息。自动测试确认请求不含标题、URL 或正文。
+- A2：打开 `technical-document.html`，点击“总结当前页”。提取测试确认保留 `Orion SDK 4.2`、`macOS 26` 和命令，排除导航与页脚。
+- A3：选择含 `npm test` 的段落后点击翻译。无选区时会提示先选择文字。自动测试确认请求只含选区文字。
+- A4：生成时导航到另一测试页。新文档生成新的 `sourceId`，旧片段不会写入新页面会话。
+- A5：正常消息显示流式片段。点击停止验证取消。在消息中加入 `[模拟失败一次]` 触发一次固定错误，再点“重试”验证新请求成功。
+
+## 平台接入状态
+
+| 项目 | 当前状态 | 继续验收需要 |
+| --- | --- | --- |
+| Sign in with ChatGPT 与真实模型 | 提供方边界已保留，未接入登录。UI 明确显示“模拟模式” | OpenAI 应用资格、登录客户端配置、ChatGPT 套餐调用授权和 Business 工作区许可 |
+| 官方 ChatGPT 历史与原线程续聊 | 未实现。公开登录和套餐调用权限不能证明可访问既有会话 | OpenAI 明确提供官方对话列表、消息读取和原线程写入接口后单独验证 |
+| ChatGPT 调用 Safari | 未实现 | OpenAI 官方支持 Safari 或提供受支持的自建扩展注册方式后，分别验证网页版与桌面端 |
+| 长期安装 | 未验证 | macOS 26+ 实机、Xcode、签名资产和公证条件 |
+
+当前云环境的出口策略拒绝 `developers.openai.com` 和 `developer.apple.com`，返回代理层 403。因此本次无法在线复核参考文档在 2026-11-23 的最新内容，下面只记录代码现状、任务书给出的平台约束和可执行的后续验收，不把未访问的文档描述为已核验。
+
+### 1. OpenAI 登录与真实聊天
+
+状态：待平台授权。当前只有 `mockProvider`，没有登录按钮、OAuth 客户端、访问令牌或真实模型网络请求。
+
+证据：扩展清单只申请 `activeTab`、`scripting`、`storage`，源码中没有 API Key 字段、ChatGPT Cookie 读取或私有接口地址。面板固定显示“模拟模式”。
+
+复现：获得 Sign in with ChatGPT 应用资格、回调配置、套餐调用授权和 Business 工作区许可后，实现独立正式 provider。用同一 Business 账号完成登录、退出、过期授权和额度错误测试，再分别发送一次无网页聊天与一次网页摘要。开发者工具中确认无网页请求不含页面数据，凭据由原生端 Keychain 保存。
+
+### 2. 官方历史与原线程续聊
+
+状态：未实现，不能把扩展自己的消息声明为官方 ChatGPT 历史。
+
+证据：当前扩展没有对话列表、官方消息读取或原线程写入接口。会话只存在于面板运行期并使用扩展生成的 `conversationId`。
+
+复现：仅在 OpenAI 提供受支持的官方会话读写接口后进行。使用同一账号和工作区在 iPhone 创建一条唯一命名的测试对话，在 Safari 扩展列出并打开该对话，追加一条消息，再回到 iPhone 确认同一线程出现新增消息。
+
+### 3. 官方 ChatGPT 调用 Safari
+
+状态：未实现。当前原型只处理用户在 Safari 工具栏发起的操作。
+
+证据：没有向官方 ChatGPT 网页注入脚本，没有桌面端集成或外部扩展注册代码，也没有原生消息通道。后台只接受自有面板的生成和停止消息。
+
+复现：OpenAI 明确支持 Safari 或提供受支持的扩展注册机制后，分别测试网页版与桌面端。每条路径都要从官方对话选择 Safari 或点名具体标签页，Safari 仅在当前站点授权范围内执行任务，并把结果写回原官方对话。
+
+### 4. 长期安装
+
+状态：未构建、未签名、未公证。交付的是可转换的 Web Extension 源码和开发压缩包。
+
+证据：本环境没有 `xcodebuild`、`swift`、Safari、Apple Developer 身份或签名资产。自动检查仅验证 Manifest、模块语法和业务逻辑。
+
+复现：按“Safari 临时加载”生成容器项目并在 macOS 26+ 实机运行。配置正式 Bundle ID 和签名后完成公证或 App Store 流程，退出 Safari 后重新打开验证一次，再重启 macOS 验证一次。记录扩展启用状态、站点权限和侧栏是否可正常打开。
+
+正式接入不会读取 ChatGPT Cookie、复用私有请求、注入官方 ChatGPT 页面，也不会把 API Key 或手动 Codex CLI 设置作为最终用户入口。若正式登录凭据需要宿主保存，应通过原生消息交给 macOS 容器并存入 Keychain。
+
+## 尚未完成的实机验收
+
+- Safari 工具栏点击、当前站点授权、内部页面拒绝和 iframe 样式隔离。
+- macOS 26+ 上的容器构建、启动及 Safari 退出／重启后的持久安装。
+- Business 账号无 API Key 登录、真实普通聊天和真实网页总结。
+- iPhone 创建官方对话后在 Safari 原线程续聊，再回到 iPhone 查看新增消息。
+- 官方 ChatGPT 网页版或桌面端点名 Safari 标签页并回传结果。
+
+这些项目依赖 Apple 实机、签名资产或尚未提供的 OpenAI 平台权限，当前不应标记为已通过。
+
+## 交付文件
+
+- `extension/`：可交给 Xcode Safari Web Extension Converter 的扩展资源。
+- `dist/safari-ai-assistant-extension-0.1.0.zip`：同一扩展资源的开发交付包，不包含 macOS 签名容器。
+- `fixtures/`：正文、选区、代码、长帖和评论测试页面。
+- `test/`：正文提取、请求隐私、生成状态、失败重试和会话隔离测试。

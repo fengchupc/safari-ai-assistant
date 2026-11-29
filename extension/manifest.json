@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Safari AI 浏览助手",
+  "version": "0.1.0",
+  "description": "在当前网页右侧打开原创 AI 助手面板。开发版本使用可重复的模拟模型。",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "background": {
+    "service_worker": "background/service-worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "打开 Safari AI 浏览助手"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["panel/*", "shared/*"],
+      "matches": ["http://*/*", "https://*/*"]
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self'"
+  }
+}
