@@ -1,4 +1,5 @@
 name: Build macOS Safari App
+run-name: macOS arm64 build · ${{ github.sha }}
 
 on:
   workflow_dispatch:
