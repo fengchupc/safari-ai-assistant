@@ -28,6 +28,7 @@ xcrun safari-web-extension-converter \
   --project-location "$generated_root" \
   --app-name "$app_name" \
   --bundle-identifier "$bundle_identifier" \
+  --swift \
   --copy-resources \
   --macos-only \
   --no-open \
