@@ -62,11 +62,12 @@ npm run serve:fixtures
 1. 在 `macos-latest` runner 安装 Node.js 24 并运行全部自动测试。
 2. 使用 Safari Web Extension Converter 创建临时 Xcode 容器项目。
 3. 用当前 Xcode 为 Apple Silicon `arm64` 编译 Release App。
-4. 上传 `safari-ai-assistant-macos-arm64-unsigned` artifact，内含 `Safari-AI-Assistant-macOS-arm64-unsigned.zip`。
+4. 对宿主 App 和 Safari Extension 使用同一 ad-hoc identity 签名并验证内嵌扩展。
+5. 上传 `safari-ai-assistant-macos-arm64-adhoc-signed` artifact，内含 `Safari-AI-Assistant-macOS-arm64-adhoc-signed.zip`。
 
 下载地址：打开 [Build macOS Safari App](https://github.com/fengchupc/safari-ai-assistant/actions/workflows/build-macos.yml)，选择成功的运行，在页面底部下载 artifact。
 
-CI 产物没有签名。它用于确认 Xcode 转换和编译是否成功。Safari 实机启用、长期安装和对外分发仍需要 Apple Developer 签名、公证及对应 entitlements。仓库没有保存证书、私钥或签名密码。
+CI 产物使用临时 ad-hoc identity 签名，以满足 Xcode 对宿主 App 和内嵌 `.appex` 的一致性校验。该签名没有开发者身份，适合验证转换和编译。Safari 实机启用、长期安装和对外分发仍需要 Apple Developer 签名、公证及对应 entitlements。仓库没有保存证书、私钥或签名密码。
 
 ## 模拟模式验收
 
@@ -113,9 +114,9 @@ CI 产物没有签名。它用于确认 Xcode 转换和编译是否成功。Safa
 
 ### 4. 长期安装
 
-状态：GitHub Actions macOS 构建已配置。生成的 CI 产物未签名、未公证。
+状态：GitHub Actions macOS 构建已配置。生成的 CI 产物使用 ad-hoc 签名，未使用 Apple Developer 身份，也未公证。
 
-证据：本地 Linux 环境没有 `xcodebuild`、`swift`、Safari、Apple Developer 身份或签名资产。工作流会在 GitHub 的 macOS runner 执行 Xcode 转换、测试和未签名构建，并保留构建日志与 artifact。
+证据：本地 Linux 环境没有 `xcodebuild`、`swift`、Safari、Apple Developer 身份或签名资产。工作流会在 GitHub 的 macOS runner 执行 Xcode 转换、测试、ad-hoc 签名、内嵌扩展校验和构建，并保留构建日志与 artifact。
 
 复现：按“Safari 临时加载”生成容器项目并在 macOS 26+ 实机运行。配置正式 Bundle ID 和签名后完成公证或 App Store 流程，退出 Safari 后重新打开验证一次，再重启 macOS 验证一次。记录扩展启用状态、站点权限和侧栏是否可正常打开。
 

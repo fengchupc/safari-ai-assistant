@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   build:
-    name: Build unsigned arm64 app
+    name: Build ad-hoc signed arm64 app
     runs-on: macos-latest
     timeout-minutes: 30
 
@@ -47,10 +47,10 @@ jobs:
       - name: Convert extension and build app
         run: ./scripts/build-macos.sh
 
-      - name: Upload unsigned app
+      - name: Upload ad-hoc signed app
         uses: actions/upload-artifact@v4
         with:
-          name: safari-ai-assistant-macos-arm64-unsigned
-          path: artifacts/Safari-AI-Assistant-macOS-arm64-unsigned.zip
+          name: safari-ai-assistant-macos-arm64-adhoc-signed
+          path: artifacts/Safari-AI-Assistant-macOS-arm64-adhoc-signed.zip
           if-no-files-found: error
           retention-days: 14
