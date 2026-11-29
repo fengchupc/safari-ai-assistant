@@ -6,7 +6,7 @@
 
 ## 当前实现
 
-- 工具栏按钮按需注入面板，未申请常驻全站访问权限。`activeTab` 只在用户点击后授予当前页面访问。
+- Safari 按已授权的网站加载轻量内容脚本，以可靠接收工具栏点击。用户仍可在 Safari 中按网站控制访问权限，正文只在总结、翻译或网页追问时读取。`activeTab` 动态注入保留为回退路径。
 - 面板显示页面标题和 URL，支持关闭、新建对话、键盘发送和三种上下文模式。
 - 普通聊天不构造或发送标题、URL、正文。切换上下文会新建独立对话。
 - 总结操作才读取正文。提取器优先 `article`、`main`、`[role=main]`，排除导航、页脚、表单、脚本和常见辅助区域。
@@ -49,7 +49,7 @@ npm run serve:fixtures
 
 3. 在 Xcode 中选择本地开发团队和唯一 Bundle Identifier，构建并运行容器 App。
 4. 在 Safari 的扩展设置中启用扩展。打开测试页面，授予当前网站权限后点击工具栏按钮。
-5. 如 Safari 对模块化 service worker 或 `scripting.executeScript` 的行为与 Chromium 不同，以 Safari 实机错误为准修正兼容层。
+5. 在 Safari 的扩展设置中允许测试网站。声明式内容脚本负责接收工具栏消息，`scripting.executeScript` 仅作为回退。
 
 长期安装还需要 Apple Developer Program、Developer ID／App Store 签名、公证和发行配置。临时加载不能证明退出 Safari 或重启 macOS 后仍长期可用。
 
@@ -92,7 +92,7 @@ CI 产物使用临时 ad-hoc identity 签名，以满足 Xcode 对宿主 App 和
 
 状态：待平台授权。当前只有 `mockProvider`，没有登录按钮、OAuth 客户端、访问令牌或真实模型网络请求。
 
-证据：扩展清单只申请 `activeTab`、`scripting`、`storage`，源码中没有 API Key 字段、ChatGPT Cookie 读取或私有接口地址。面板固定显示“模拟模式”。
+证据：扩展清单申请 `activeTab`、`scripting`、`storage` 以及普通 HTTP/HTTPS 网站权限，源码中没有 API Key 字段、ChatGPT Cookie 读取或私有接口地址。用户可以在 Safari 中按网站控制权限，面板固定显示“模拟模式”。
 
 复现：获得 Sign in with ChatGPT 应用资格、回调配置、套餐调用授权和 Business 工作区许可后，实现独立正式 provider。用同一 Business 账号完成登录、退出、过期授权和额度错误测试，再分别发送一次无网页聊天与一次网页摘要。开发者工具中确认无网页请求不含页面数据，凭据由原生端 Keychain 保存。
 
@@ -135,6 +135,6 @@ CI 产物使用临时 ad-hoc identity 签名，以满足 Xcode 对宿主 App 和
 ## 交付文件
 
 - `extension/`：可交给 Xcode Safari Web Extension Converter 的扩展资源。
-- `dist/safari-ai-assistant-extension-0.1.0.zip`：同一扩展资源的开发交付包，不包含 macOS 签名容器。
+- `dist/safari-ai-assistant-extension-0.1.1.zip`：同一扩展资源的开发交付包，不包含 macOS 签名容器。
 - `fixtures/`：正文、选区、代码、长帖和评论测试页面。
 - `test/`：正文提取、请求隐私、生成状态、失败重试和会话隔离测试。

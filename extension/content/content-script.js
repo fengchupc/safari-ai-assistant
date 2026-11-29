@@ -111,6 +111,13 @@
   });
 
   api.runtime.onMessage.addListener((message) => {
-    if (message?.type === "TOGGLE_PANEL") togglePanel();
+    if (message?.type === "PING") {
+      return Promise.resolve({ ready: true });
+    }
+    if (message?.type === "TOGGLE_PANEL") {
+      togglePanel();
+      return Promise.resolve({ handled: true, open: Boolean(panelHost?.isConnected) });
+    }
+    return undefined;
   });
 })();

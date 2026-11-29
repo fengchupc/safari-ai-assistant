@@ -5,12 +5,25 @@ const running = new Map();
 
 async function ensureContentScript(tabId) {
   try {
-    await api.tabs.sendMessage(tabId, { type: "PING" });
+    const response = await api.tabs.sendMessage(tabId, { type: "PING" });
+    if (response?.ready) return;
   } catch {
+    // The declarative content script is unavailable, so try the activeTab fallback.
+  }
+
+  if (!api.scripting?.executeScript) {
+    throw new Error("Safari 未提供脚本注入接口，请检查当前网站权限");
+  }
+
+  try {
     await api.scripting.executeScript({
       target: { tabId },
       files: ["content/extractor.js", "content/content-script.js"]
     });
+    const response = await api.tabs.sendMessage(tabId, { type: "PING" });
+    if (!response?.ready) throw new Error("内容脚本未响应");
+  } catch (error) {
+    throw new Error(`无法连接当前页面：${error.message || "请检查网站访问权限"}`);
   }
 }
 
@@ -18,15 +31,22 @@ api.action.onClicked.addListener(async (tab) => {
   if (!tab.id) return;
   try {
     await ensureContentScript(tab.id);
-    await api.tabs.sendMessage(tab.id, { type: "TOGGLE_PANEL" });
+    const response = await api.tabs.sendMessage(tab.id, { type: "TOGGLE_PANEL" });
+    if (!response?.handled) throw new Error("页面未确认侧栏操作");
     await api.action.setBadgeText({ tabId: tab.id, text: "" });
+    await api.action.setTitle({ tabId: tab.id, title: "打开 Safari AI 浏览助手" });
   } catch (error) {
-    await api.action.setBadgeBackgroundColor({ tabId: tab.id, color: "#b42318" });
-    await api.action.setBadgeText({ tabId: tab.id, text: "!" });
-    await api.action.setTitle({
-      tabId: tab.id,
-      title: `无法在此页面打开：${error.message || "页面不允许扩展注入"}`
-    });
+    console.error("Safari AI panel failed to open", error);
+    try {
+      await api.action.setBadgeBackgroundColor({ tabId: tab.id, color: "#b42318" });
+      await api.action.setBadgeText({ tabId: tab.id, text: "!" });
+      await api.action.setTitle({
+        tabId: tab.id,
+        title: `无法在此页面打开：${error.message || "页面不允许扩展注入"}`
+      });
+    } catch {
+      // Safari may reject action updates on internal or otherwise restricted pages.
+    }
   }
 });
 
