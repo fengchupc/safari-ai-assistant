@@ -2,7 +2,7 @@
 set -euo pipefail
 
 app_name="Safari AI Assistant"
-bundle_identifier="com.fengchupc.safariaiassistant"
+bundle_identifier="com.fengchupc.Safari-AI-Assistant"
 repository_root="$(CDPATH= cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 build_root="${RUNNER_TEMP:-$repository_root/.build}/safari-ai-assistant-macos"
 generated_root="$build_root/project"

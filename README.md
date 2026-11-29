@@ -43,8 +43,8 @@ npm run serve:fixtures
    ```bash
    xcrun safari-web-extension-converter extension \
      --project-location ./macos \
-     --app-name "Safari AI 浏览助手" \
-     --bundle-identifier com.example.safariaiassistant
+     --app-name "Safari AI Assistant" \
+     --bundle-identifier com.fengchupc.Safari-AI-Assistant
    ```
 
 3. 在 Xcode 中选择本地开发团队和唯一 Bundle Identifier，构建并运行容器 App。
